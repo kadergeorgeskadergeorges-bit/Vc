@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SocialFlow AI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#101820">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#101820;--card:#1b2735;--line:#3a4b5f;--tx:#f5f5f0;--mut:#c3ccd6;--ac:#ffc857;--ok:#5ad1c2;--er:#ff8a80}
+*{box-sizing:border-box}
+html{font-size:20px}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;padding-bottom:96px}
+header,main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.25rem;margin:8px 0 12px}
+p{margin:0 0 12px;color:var(--mut)}
+label{display:block;font-weight:700;margin:16px 0 6px}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;min-height:52px;padding:12px;background:#0b1118;border:2px solid var(--line);border-radius:10px}
+textarea{min-height:120px}
+:focus-visible{outline:4px solid var(--ac);outline-offset:2px}
+button{min-height:52px;padding:12px 18px;background:var(--card);border:2px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}
+button.main{background:var(--ac);color:#101820;border-color:var(--ac);width:100%;margin-top:16px}
+button.danger{border-color:var(--er);color:var(--er)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.plat[aria-pressed=true]{background:var(--ok);color:#101820;border-color:var(--ok)}
+.post{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.post h3{margin:0 0 6px;font-size:1.05rem}
+.post pre{white-space:pre-wrap;font:inherit;margin:8px 0}
+.tag{display:inline-block;padding:2px 10px;border:1px solid var(--line);border-radius:20px;margin:0 6px 6px 0;font-size:.85rem}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0b1118;border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;border-radius:0;background:none;min-height:72px;font-size:.8rem;color:var(--mut)}
+nav button[aria-selected=true]{color:var(--ac);border-top:4px solid var(--ac)}
+#toast{position:fixed;left:12px;right:12px;bottom:88px;max-width:616px;margin:0 auto;background:var(--tx);color:#101820;padding:14px;border-radius:10px;font-weight:700;display:none}
+.note{border-left:4px solid var(--ac);padding:6px 12px;margin:12px 0;color:var(--mut)}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SocialFlow AI</h1>
+  <p>Créez vos publications avec Gemini ou Claude, planifiez-les, envoyez-les.</p>
+  <div class="row" role="group" aria-label="Taille du texte">
+    <button id="smaller" type="button" aria-label="Réduire la taille du texte">A −</button>
+    <button id="bigger" type="button" aria-label="Agrandir la taille du texte">A +</button>
+    <button id="install" type="button" hidden>Installer l’application</button>
+  </div>
+</header>
+<main id="main">
+  <section id="studio" role="tabpanel" aria-labelledby="t-studio">
+    <h2>Studio IA</h2>
+    <label for="ai">Outil d’IA</label>
+    <select id="ai"><option value="gemini">Gemini</option><option value="claude">Claude</option></select>
+    <label for="prompt">De quoi parle la publication ?</label>
+    <textarea id="prompt" placeholder="Ex. : conseils pour bien commencer la semaine"></textarea>
+    <button id="gen" type="button" class="main">Générer le texte</button>
+    <label for="text">Texte de la publication (modifiable)</label>
+    <textarea id="text"></textarea>
+    <div class="row">
+      <div><label for="day">Jour</label><select id="day"></select></div>
+      <div><label for="time">Heure</label><input id="time" type="time" value="10:00"></div>
+    </div>
+    <p id="platl" style="margin-top:16px;font-weight:700;color:var(--tx)">Réseaux (appuyez pour choisir)</p>
+    <div class="row" id="plats" role="group" aria-labelledby="platl"></div>
+    <button id="add" type="button" class="main">Ajouter au planning</button>
+  </section>
+
+  <section id="planner" role="tabpanel" aria-labelledby="t-planner" hidden>
+    <h2>Planning</h2><div id="plist"></div>
+  </section>
+
+  <section id="keys" role="tabpanel" aria-labelledby="t-keys" hidden>
+    <h2>Clés API</h2>
+    <p>Les clés restent dans cet appareil. Ne les partagez jamais.</p>
+    <label for="k-gemini">Clé Gemini</label><input id="k-gemini" type="password" autocomplete="off">
+    <label for="m-gemini">Modèle Gemini</label><input id="m-gemini" type="text">
+    <label for="k-claude">Clé Claude</label><input id="k-claude" type="password" autocomplete="off">
+    <label for="m-claude">Modèle Claude</label><input id="m-claude" type="text">
+    <label for="k-tg">Jeton du bot Telegram</label><input id="k-tg" type="password" autocomplete="off">
+    <label for="k-chat">Identifiant du canal Telegram</label><input id="k-chat" type="text" placeholder="@mon_canal">
+    <button id="save" type="button" class="main">Enregistrer les clés</button>
+    <p class="note">Telegram envoie vraiment. TikTok, Facebook, Instagram, Messenger et Threads exigent un serveur : ici, la publication est seulement préparée.</p>
+  </section>
+
+  <section id="history" role="tabpanel" aria-labelledby="t-history" hidden>
+    <h2>Historique</h2><div id="hlist"></div>
+  </section>
+</main>
+<div id="toast" aria-hidden="true"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" id="t-studio" data-t="studio" aria-selected="true">Studio</button>
+  <button role="tab" id="t-planner" data-t="planner" aria-selected="false">Planning</button>
+  <button role="tab" id="t-keys" data-t="keys" aria-selected="false">Clés API</button>
+  <button role="tab" id="t-history" data-t="history" aria-selected="false">Historique</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s);
+const DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const PLATS=['TikTok','Facebook','Instagram','Messenger','Telegram','Threads'];
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let posts=ld('sf_posts',[]);
+let keys=ld('sf_keys',{gemini:'',claude:'',gm:'gemini-2.5-flash',cm:'claude-sonnet-5-5',tg:'',chat:''});
+let sel=['Telegram'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function say(m,bad){
+  $('#live').textContent='';
+  setTimeout(()=>{$('#live').textContent=m},50);
+  const t=$('#toast');t.textContent=m;t.style.display='block';t.style.background=bad?'var(--er)':'var(--tx)';
+  clearTimeout(say.t);say.t=setTimeout(()=>t.style.display='none',4000);
+}
+function show(id){
+  document.querySelectorAll('[role=tabpanel]').forEach(s=>s.hidden=s.id!==id);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id));
+  if(id==='planner'||id==='history')render();
+  const h=$('#'+id+' h2');h.tabIndex=-1;h.focus();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+$('#day').innerHTML=DAYS.map(d=>`<option>${d}</option>`).join('');
+function drawPlats(){
+  $('#plats').innerHTML=PLATS.map(p=>`<button type="button" class="plat" aria-pressed="${sel.includes(p)}" data-p="${p}">${p}</button>`).join('');
+  document.querySelectorAll('.plat').forEach(b=>b.onclick=()=>{
+    const p=b.dataset.p;sel=sel.includes(p)?sel.filter(x=>x!==p):[...sel,p];drawPlats();
+    document.querySelector(`[data-p="${p}"]`).focus();
+    say(p+(sel.includes(p)?' choisi':' retiré'));
+  });
+}
+drawPlats();
+
+async function askAI(q){
+  const sys='Tu es un assistant pour réseaux sociaux. Écris en français un texte court, clair, avec quelques émojis et des hashtags. Sujet : ';
+  if($('#ai').value==='gemini'){
+    if(!keys.gemini)throw new Error('Ajoutez votre clé Gemini dans Clés API.');
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(keys.gm)}:generateContent?key=${encodeURIComponent(keys.gemini)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:sys+q}]}]})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Erreur Gemini');
+    return d.candidates[0].content.parts[0].text;
+  }
+  if(!keys.claude)throw new Error('Ajoutez votre clé Claude dans Clés API.');
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':keys.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:keys.cm,max_tokens:600,messages:[{role:'user',content:sys+q}]})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Erreur Claude');
+  return d.content.map(c=>c.text||'').join('');
+}
+$('#gen').onclick=async()=>{
+  const q=$('#prompt').value.trim();
+  if(!q){say('Décrivez d’abord le sujet de la publication.',1);$('#prompt').focus();return}
+  const b=$('#gen');b.disabled=true;say('Génération en cours…');
+  try{$('#text').value=await askAI(q);say('Texte généré. Vous pouvez le modifier.');$('#text').focus()}
+  catch(e){say('Échec : '+e.message,1)}
+  b.disabled=false;
+};
+$('#add').onclick=()=>{
+  const t=$('#text').value.trim();
+  if(!t){say('Le texte est vide. Générez ou écrivez-le.',1);$('#text').focus();return}
+  if(!sel.length){say('Choisissez au moins un réseau.',1);return}
+  posts.unshift({id:Date.now(),day:$('#day').value,time:$('#time').value,text:t,plats:[...sel],status:'planifie'});
+  sv('sf_posts',posts);$('#text').value='';$('#prompt').value='';
+  say('Ajouté au planning : '+posts[0].day+' à '+posts[0].time+'.');
+};
+
+async function publish(id){
+  const p=posts.find(x=>x.id===id);if(!p)return;
+  p.results={};
+  for(const n of p.plats){
+    if(n==='Telegram'&&keys.tg&&keys.chat){
+      try{
+        const r=await fetch(`https://api.telegram.org/bot${keys.tg}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:keys.chat,text:p.text})});
+        p.results[n]=r.ok?'envoyé':'échec';
+      }catch{p.results[n]='échec'}
+    }else p.results[n]=n==='Telegram'?'clés manquantes':'préparé, serveur requis';
+  }
+  p.status='publie';p.at=new Date().toLocaleString('fr-FR');sv('sf_posts',posts);render();
+  say('Publication traitée : '+Object.entries(p.results).map(([k,v])=>k+' '+v).join(', ')+'.');
+}
+function del(id){posts=posts.filter(x=>x.id!==id);sv('sf_posts',posts);render();say('Publication supprimée.')}
+function card(p,h){
+  return `<article class="post"><h3>${esc(p.day)} à ${esc(p.time)}${h?' · '+esc(p.at||''):''}</h3>
+  <pre>${esc(p.text)}</pre>
+  <div>${p.plats.map(n=>`<span class="tag">${n}${h&&p.results?' : '+esc(p.results[n]):''}</span>`).join('')}</div>
+  <div class="row">${h?'':`<button type="button" class="main" style="margin:0" data-pub="${p.id}">Publier maintenant</button>`}
+  <button type="button" class="danger" data-del="${p.id}" aria-label="Supprimer la publication du ${esc(p.day)} à ${esc(p.time)}">Supprimer</button></div></article>`;
+}
+function render(){
+  const pl=posts.filter(p=>p.status==='planifie'),hi=posts.filter(p=>p.status==='publie');
+  $('#plist').innerHTML=pl.length?pl.map(p=>card(p)).join(''):'<p>Aucune publication prévue. Créez-en une dans Studio.</p>';
+  $('#hlist').innerHTML=hi.length?hi.map(p=>card(p,1)).join(''):'<p>Aucune publication envoyée pour le moment.</p>';
+  document.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>publish(+b.dataset.pub));
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(+b.dataset.del));
+}
+const map={gemini:'k-gemini',gm:'m-gemini',claude:'k-claude',cm:'m-claude',tg:'k-tg',chat:'k-chat'};
+for(const k in map)$('#'+map[k]).value=keys[k]||'';
+$('#save').onclick=()=>{for(const k in map)keys[k]=$('#'+map[k]).value.trim();sv('sf_keys',keys);say('Clés enregistrées sur cet appareil.')};
+
+let fs=ld('sf_fs',20);
+const setFs=n=>{fs=Math.min(30,Math.max(16,n));document.documentElement.style.fontSize=fs+'px';sv('sf_fs',fs);say('Taille du texte : '+fs)};
+setFs(fs);$('#bigger').onclick=()=>setFs(fs+2);$('#smaller').onclick=()=>setFs(fs-2);
+
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#install').hidden=false});
+$('#install').onclick=async()=>{if(dp){dp.prompt();dp=null;$('#install').hidden=true}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
